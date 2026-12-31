@@ -93,7 +93,6 @@ export default function AppTabs() {
           ),
         }}
       />
-      <Tabs.Screen name="explore" options={{ href: null }} />
     </Tabs>
   );
 }
