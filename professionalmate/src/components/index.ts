@@ -5,6 +5,7 @@ export { Badge } from './Badge';
 export { DatePickerField } from './DatePickerField';
 export { ExternalLink } from './external-link';
 export { FeatureCard } from './FeatureCard';
+export { FormField } from './FormField';
 export { HintRow } from './hint-row';
 export { SectionHeader } from './SectionHeader';
 export { StatCard } from './StatCard';
