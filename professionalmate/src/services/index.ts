@@ -32,3 +32,11 @@ export {
   toggleChecklistItem,
   updateLicence,
 } from './licenceService';
+export {
+  DEFAULT_REMINDER_PREFS,
+  getNextReminderWindow,
+  loadReminderPrefs,
+  REMINDER_DAY_OPTIONS,
+  saveReminderPrefs,
+} from './reminderService';
+export type { ReminderDayOption, ReminderPreferences } from './reminderService';
