@@ -12,3 +12,14 @@ export {
   validatePassword,
   verifyRegisteredEmail,
 } from './authService';
+export {
+  addLicence,
+  computeDashboardSummary,
+  formatRelativeTime,
+  getDaysRemaining,
+  getLicenceStatus,
+  loadActivities,
+  loadLicences,
+  renewLicence,
+  subscribeToLicenceChanges,
+} from './licenceService';

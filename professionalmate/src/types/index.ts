@@ -25,3 +25,32 @@ export interface AuthResult {
   user?: Omit<UserAccount, 'password'>;
   error?: string;
 }
+
+export type LicenceStatus = 'active' | 'expiring' | 'expired';
+
+export interface LicenceRecord {
+  id: string;
+  name: string;
+  provider: string;
+  category: string;
+  licenceNumber: string;
+  expiryDate: string; // YYYY-MM-DD
+  renewalCost?: string;
+  updatedAt: string;
+}
+
+export interface ActivityItem {
+  id: string;
+  title: string;
+  subtitle: string;
+  timestamp: string;
+  type: 'added' | 'renewed' | 'updated' | 'deleted';
+}
+
+export interface DashboardSummary {
+  total: number;
+  active: number;
+  expiring: number;
+  expired: number;
+  upcomingRenewals: LicenceRecord[];
+}

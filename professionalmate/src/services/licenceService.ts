@@ -1,0 +1,267 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
+import type {
+  ActivityItem,
+  DashboardSummary,
+  LicenceRecord,
+  LicenceStatus,
+} from '@/types';
+
+const LICENCES_KEY = '@professionalmate_licences';
+const ACTIVITIES_KEY = '@professionalmate_activities';
+
+type Listener = () => void;
+const listeners = new Set<Listener>();
+
+export function subscribeToLicenceChanges(listener: Listener): () => void {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+function notifyListeners() {
+  listeners.forEach((listener) => listener());
+}
+
+function addDaysISO(days: number): string {
+  const date = new Date();
+  date.setDate(date.getDate() + days);
+  return date.toISOString().split('T')[0];
+}
+
+function getSeedLicences(): LicenceRecord[] {
+  const now = new Date().toISOString();
+  return [
+    {
+      id: 'lic-1',
+      name: 'Microsoft 365 Business',
+      provider: 'Microsoft',
+      category: 'Software',
+      licenceNumber: 'MS-365-8821',
+      expiryDate: addDaysISO(12),
+      renewalCost: '$240/yr',
+      updatedAt: now,
+    },
+    {
+      id: 'lic-2',
+      name: 'SSL Wildcard Certificate',
+      provider: 'DigiCert',
+      category: 'Security',
+      licenceNumber: 'SSL-DC-4402',
+      expiryDate: addDaysISO(24),
+      renewalCost: '$180/yr',
+      updatedAt: now,
+    },
+    {
+      id: 'lic-3',
+      name: 'Cloud Hosting Pro Plan',
+      provider: 'AWS',
+      category: 'Infrastructure',
+      licenceNumber: 'AWS-PRO-9910',
+      expiryDate: addDaysISO(145),
+      renewalCost: '$1,200/yr',
+      updatedAt: now,
+    },
+    {
+      id: 'lic-4',
+      name: 'Adobe Creative Cloud',
+      provider: 'Adobe',
+      category: 'Design',
+      licenceNumber: 'ADB-CC-3109',
+      expiryDate: addDaysISO(-5),
+      renewalCost: '$660/yr',
+      updatedAt: now,
+    },
+    {
+      id: 'lic-5',
+      name: 'Business Trade Permit',
+      provider: 'City Registry',
+      category: 'Compliance',
+      licenceNumber: 'BTP-2026-077',
+      expiryDate: addDaysISO(210),
+      renewalCost: '$320/yr',
+      updatedAt: now,
+    },
+  ];
+}
+
+function getSeedActivities(): ActivityItem[] {
+  const now = Date.now();
+  return [
+    {
+      id: 'act-1',
+      title: 'SSL Wildcard Certificate expiring soon',
+      subtitle: 'Due in 24 days · DigiCert',
+      timestamp: new Date(now - 1000 * 60 * 35).toISOString(),
+      type: 'updated',
+    },
+    {
+      id: 'act-2',
+      title: 'Added Cloud Hosting Pro Plan',
+      subtitle: 'AWS · Infrastructure',
+      timestamp: new Date(now - 1000 * 60 * 60 * 5).toISOString(),
+      type: 'added',
+    },
+    {
+      id: 'act-3',
+      title: 'Renewed Business Trade Permit',
+      subtitle: 'Extended for 12 months',
+      timestamp: new Date(now - 1000 * 60 * 60 * 24).toISOString(),
+      type: 'renewed',
+    },
+  ];
+}
+
+export function getDaysRemaining(expiryDate: string): number {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const target = new Date(`${expiryDate}T00:00:00`);
+  if (Number.isNaN(target.getTime())) return 0;
+  return Math.ceil((target.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+}
+
+export function getLicenceStatus(expiryDate: string): LicenceStatus {
+  const days = getDaysRemaining(expiryDate);
+  if (days < 0) return 'expired';
+  if (days <= 30) return 'expiring';
+  return 'active';
+}
+
+export function computeDashboardSummary(licences: LicenceRecord[]): DashboardSummary {
+  let active = 0;
+  let expiring = 0;
+  let expired = 0;
+
+  for (const lic of licences) {
+    const status = getLicenceStatus(lic.expiryDate);
+    if (status === 'expired') expired += 1;
+    else if (status === 'expiring') {
+      expiring += 1;
+      active += 1;
+    } else {
+      active += 1;
+    }
+  }
+
+  const upcomingRenewals = [...licences]
+    .filter((lic) => getDaysRemaining(lic.expiryDate) <= 30)
+    .sort((a, b) => getDaysRemaining(a.expiryDate) - getDaysRemaining(b.expiryDate));
+
+  return {
+    total: licences.length,
+    active,
+    expiring,
+    expired,
+    upcomingRenewals,
+  };
+}
+
+export async function loadLicences(): Promise<LicenceRecord[]> {
+  try {
+    const raw = await AsyncStorage.getItem(LICENCES_KEY);
+    if (!raw) {
+      const seed = getSeedLicences();
+      await AsyncStorage.setItem(LICENCES_KEY, JSON.stringify(seed));
+      return seed;
+    }
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as LicenceRecord[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function loadActivities(): Promise<ActivityItem[]> {
+  try {
+    const raw = await AsyncStorage.getItem(ACTIVITIES_KEY);
+    if (!raw) {
+      const seed = getSeedActivities();
+      await AsyncStorage.setItem(ACTIVITIES_KEY, JSON.stringify(seed));
+      return seed;
+    }
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as ActivityItem[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+async function appendActivity(item: Omit<ActivityItem, 'id' | 'timestamp'>): Promise<void> {
+  const existing = await loadActivities();
+  const next: ActivityItem = {
+    ...item,
+    id: `act-${Date.now()}`,
+    timestamp: new Date().toISOString(),
+  };
+  await AsyncStorage.setItem(ACTIVITIES_KEY, JSON.stringify([next, ...existing].slice(0, 20)));
+}
+
+export async function addLicence(input: {
+  name: string;
+  provider: string;
+  category: string;
+  licenceNumber: string;
+  expiryDate: string;
+  renewalCost?: string;
+}): Promise<LicenceRecord> {
+  const existing = await loadLicences();
+  const record: LicenceRecord = {
+    id: `lic-${Date.now()}`,
+    name: input.name.trim(),
+    provider: input.provider.trim(),
+    category: input.category.trim() || 'General',
+    licenceNumber: input.licenceNumber.trim() || `PM-${Date.now().toString().slice(-4)}`,
+    expiryDate: input.expiryDate.trim(),
+    renewalCost: input.renewalCost?.trim(),
+    updatedAt: new Date().toISOString(),
+  };
+
+  await AsyncStorage.setItem(LICENCES_KEY, JSON.stringify([record, ...existing]));
+  await appendActivity({
+    title: `Added ${record.name}`,
+    subtitle: `${record.provider} · Expires ${record.expiryDate}`,
+    type: 'added',
+  });
+  notifyListeners();
+  return record;
+}
+
+export async function renewLicence(id: string, months = 12): Promise<LicenceRecord | null> {
+  const existing = await loadLicences();
+  const index = existing.findIndex((item) => item.id === id);
+  if (index === -1) return null;
+
+  const current = existing[index];
+  const baseDate = new Date(`${current.expiryDate}T00:00:00`);
+  const today = new Date();
+  const start = baseDate > today ? baseDate : today;
+  start.setMonth(start.getMonth() + months);
+
+  const updated: LicenceRecord = {
+    ...current,
+    expiryDate: start.toISOString().split('T')[0],
+    updatedAt: new Date().toISOString(),
+  };
+
+  existing[index] = updated;
+  await AsyncStorage.setItem(LICENCES_KEY, JSON.stringify(existing));
+  await appendActivity({
+    title: `Renewed ${updated.name}`,
+    subtitle: `New expiry: ${updated.expiryDate}`,
+    type: 'renewed',
+  });
+  notifyListeners();
+  return updated;
+}
+
+export function formatRelativeTime(iso: string): string {
+  const diffMs = Date.now() - new Date(iso).getTime();
+  const mins = Math.floor(diffMs / 60000);
+  if (mins < 1) return 'Just now';
+  if (mins < 60) return `${mins}m ago`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `${hours}h ago`;
+  const days = Math.floor(hours / 24);
+  return `${days}d ago`;
+}
