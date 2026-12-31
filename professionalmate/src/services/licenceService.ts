@@ -130,6 +130,49 @@ export function getLicenceStatus(expiryDate: string): LicenceStatus {
   return 'active';
 }
 
+export function getExpiryDisplay(expiryDate: string): {
+  days: number;
+  status: LicenceStatus;
+  label: 'Active' | 'Expiring Soon' | 'Expired';
+  detail: string;
+  badgeTone: 'success' | 'primary' | 'neutral';
+} {
+  const days = getDaysRemaining(expiryDate);
+  const status = getLicenceStatus(expiryDate);
+
+  if (status === 'expired') {
+    const overdue = Math.abs(days);
+    return {
+      days,
+      status,
+      label: 'Expired',
+      detail: `Expired ${overdue} ${overdue === 1 ? 'day' : 'days'} ago`,
+      badgeTone: 'neutral',
+    };
+  }
+
+  if (status === 'expiring') {
+    return {
+      days,
+      status,
+      label: 'Expiring Soon',
+      detail:
+        days === 0
+          ? 'Expires today'
+          : `Due in ${days} ${days === 1 ? 'day' : 'days'}`,
+      badgeTone: 'primary',
+    };
+  }
+
+  return {
+    days,
+    status,
+    label: 'Active',
+    detail: `Expires in ${days} ${days === 1 ? 'day' : 'days'}`,
+    badgeTone: 'success',
+  };
+}
+
 export function computeDashboardSummary(licences: LicenceRecord[]): DashboardSummary {
   let active = 0;
   let expiring = 0;

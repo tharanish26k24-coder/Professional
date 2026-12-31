@@ -27,8 +27,7 @@ import {
 import { useTheme } from '@/hooks/use-theme';
 import {
   deleteLicence,
-  getDaysRemaining,
-  getLicenceStatus,
+  getExpiryDisplay,
   loadLicences,
   renewLicence,
   subscribeToLicenceChanges,
@@ -203,8 +202,7 @@ export function LicencesScreen() {
             ) : (
               <View style={styles.list}>
                 {filtered.map((item) => {
-                  const status = getLicenceStatus(item.expiryDate);
-                  const days = getDaysRemaining(item.expiryDate);
+                  const expiry = getExpiryDisplay(item.expiryDate);
                   const cat = getCategoryMeta(item.category);
                   return (
                     <AppCard key={item.id} shadow="sm" style={styles.card}>
@@ -221,28 +219,31 @@ export function LicencesScreen() {
                             #{item.licenceNumber} · {cat.label}
                           </Text>
                         </View>
-                        <Badge
-                          label={
-                            status === 'expired'
-                              ? 'Expired'
-                              : status === 'expiring'
-                                ? `${days}d left`
-                                : 'Active'
-                          }
-                          tone={
-                            status === 'active'
-                              ? 'success'
-                              : status === 'expiring'
-                                ? 'primary'
-                                : 'neutral'
-                          }
-                        />
+                        <Badge label={expiry.label} tone={expiry.badgeTone} />
                       </View>
 
                       {/* Details Row */}
                       <View style={styles.detailsRow}>
                         <Text style={[styles.expiryText, { color: theme.textSecondary }]}>
-                          Expiry: <Text style={{ fontWeight: '600', color: theme.text }}>{item.expiryDate}</Text>
+                          Expiry:{' '}
+                          <Text style={{ fontWeight: '600', color: theme.text }}>
+                            {item.expiryDate}
+                          </Text>
+                        </Text>
+                        <Text
+                          style={[
+                            styles.expiryText,
+                            {
+                              fontWeight: '600',
+                              color:
+                                expiry.status === 'expired'
+                                  ? '#DC2626'
+                                  : expiry.status === 'expiring'
+                                    ? theme.primary
+                                    : Palette.success,
+                            },
+                          ]}>
+                          {expiry.detail}
                         </Text>
                       </View>
 
@@ -304,7 +305,7 @@ export function LicencesScreen() {
             onPress={() => undefined}>
             {viewing && (() => {
               const cat = getCategoryMeta(viewing.category);
-              const status = getLicenceStatus(viewing.expiryDate);
+              const expiry = getExpiryDisplay(viewing.expiryDate);
               return (
                 <>
                   <View style={styles.modalHeader}>
@@ -317,10 +318,7 @@ export function LicencesScreen() {
                         {cat.label}
                       </Text>
                     </View>
-                    <Badge
-                      label={status === 'expired' ? 'Expired' : status === 'expiring' ? 'Expiring' : 'Active'}
-                      tone={status === 'active' ? 'success' : status === 'expiring' ? 'primary' : 'neutral'}
-                    />
+                    <Badge label={expiry.label} tone={expiry.badgeTone} />
                   </View>
 
                   <View style={[styles.detailList, { borderColor: theme.border }]}>

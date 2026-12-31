@@ -31,7 +31,7 @@ import {
   computeDashboardSummary,
   formatRelativeTime,
   getCurrentUser,
-  getDaysRemaining,
+  getExpiryDisplay,
   loadActivities,
   loadLicences,
   renewLicence,
@@ -196,6 +196,24 @@ export function HomeScreen() {
             </AppCard>
 
             <AppCard style={styles.countCard} shadow="sm">
+              <View style={[styles.countIcon, { backgroundColor: Palette.warningSoft }]}>
+                <SymbolView
+                  name={
+                    {
+                      ios: 'clock.fill',
+                      android: 'schedule',
+                      web: 'schedule',
+                    } as any
+                  }
+                  tintColor={Palette.warning}
+                  size={18}
+                />
+              </View>
+              <Text style={[styles.countValue, { color: Palette.warning }]}>{summary.expiring}</Text>
+              <Text style={[styles.countLabel, { color: theme.textSecondary }]}>Expiring</Text>
+            </AppCard>
+
+            <AppCard style={styles.countCard} shadow="sm">
               <View style={[styles.countIcon, { backgroundColor: '#FEF2F2' }]}>
                 <SymbolView
                   name={
@@ -269,8 +287,8 @@ export function HomeScreen() {
             ) : (
               <View style={styles.list}>
                 {summary.upcomingRenewals.map((item) => {
-                  const days = getDaysRemaining(item.expiryDate);
-                  const isExpired = days < 0;
+                  const expiry = getExpiryDisplay(item.expiryDate);
+                  const isExpired = expiry.status === 'expired';
                   const cat = getCategoryMeta(item.category);
                   return (
                     <AppCard key={item.id} shadow="sm" style={styles.renewalCard}>
@@ -296,10 +314,8 @@ export function HomeScreen() {
                         </Text>
                         <View style={styles.renewalBadgeRow}>
                           <Badge
-                            label={
-                              isExpired ? `Expired ${Math.abs(days)}d ago` : `Due in ${days}d`
-                            }
-                            tone={isExpired ? 'neutral' : 'primary'}
+                            label={`${expiry.label} · ${expiry.detail}`}
+                            tone={expiry.badgeTone}
                           />
                         </View>
                       </View>

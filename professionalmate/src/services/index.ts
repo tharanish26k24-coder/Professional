@@ -21,6 +21,7 @@ export {
   getChecklistProgress,
   getDaysRemaining,
   getDefaultChecklist,
+  getExpiryDisplay,
   getLicenceById,
   getLicenceStatus,
   loadActivities,
