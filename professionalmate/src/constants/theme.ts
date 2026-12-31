@@ -151,5 +151,5 @@ export const Shadows: Record<'sm' | 'md' | 'lg', ViewStyle> = {
   })!,
 };
 
-export const BottomTabInset = Platform.select({ ios: 60, android: 80, web: 24 }) ?? 0;
-export const MaxContentWidth = 920;
+export const BottomTabInset = Platform.select({ ios: 64, android: 78, web: 96 }) ?? 0;
+export const MaxContentWidth = 760;

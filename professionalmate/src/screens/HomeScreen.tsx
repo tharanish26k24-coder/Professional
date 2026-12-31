@@ -507,10 +507,13 @@ const styles = StyleSheet.create({
   },
   countsRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: Spacing.two + 2,
   },
   countCard: {
-    flex: 1,
+    flexGrow: 1,
+    flexBasis: '22%',
+    minWidth: 135,
     alignItems: 'center',
     paddingVertical: Spacing.three,
     paddingHorizontal: Spacing.two,

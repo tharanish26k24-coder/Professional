@@ -69,5 +69,6 @@ const styles = StyleSheet.create({
     borderRadius: Radii.lg,
     borderWidth: 1,
     padding: Spacing.three,
+    overflow: 'hidden',
   },
 });
