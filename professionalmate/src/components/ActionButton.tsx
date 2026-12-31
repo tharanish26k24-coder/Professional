@@ -1,5 +1,12 @@
 import { SymbolView, type SFSymbol } from 'expo-symbols';
-import { Pressable, StyleSheet, Text, type StyleProp, type ViewStyle } from 'react-native';
+import {
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -49,7 +56,7 @@ export function ActionButton({
       accessibilityRole="button"
       onPress={onPress}
       onPressIn={() => {
-        scale.value = withSpring(0.96, { damping: 16, stiffness: 320 });
+        scale.value = withSpring(0.97, { damping: 16, stiffness: 320 });
       }}
       onPressOut={() => {
         scale.value = withSpring(1, { damping: 16, stiffness: 320 });
@@ -62,7 +69,9 @@ export function ActionButton({
         style,
       ]}>
       {icon && <SymbolView name={icon as any} tintColor={textColor} size={16} />}
-      <Text style={[styles.label, { color: textColor }]}>{label}</Text>
+      <Text style={[styles.label, { color: textColor }]} numberOfLines={1}>
+        {label}
+      </Text>
     </AnimatedPressable>
   );
 }
@@ -73,13 +82,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: Spacing.two,
-    paddingVertical: 12,
-    paddingHorizontal: Spacing.three + 4,
+    minHeight: 46,
+    paddingVertical: 10,
+    paddingHorizontal: 20,
     borderRadius: Radii.md,
     borderWidth: 1,
+    maxWidth: Platform.OS === 'web' ? 320 : undefined,
+    alignSelf: 'stretch',
   },
   label: {
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: '600',
     letterSpacing: 0.1,
   },
