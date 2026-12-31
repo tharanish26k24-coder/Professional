@@ -34,6 +34,7 @@ export interface LicenceRecord {
   provider: string;
   category: string;
   licenceNumber: string;
+  issueDate?: string; // YYYY-MM-DD
   expiryDate: string; // YYYY-MM-DD
   renewalCost?: string;
   updatedAt: string;

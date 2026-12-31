@@ -1,3 +1,4 @@
+export { AddLicenceScreen } from './AddLicenceScreen';
 export { AuthScreen } from './AuthScreen';
 export { ExploreScreen } from './ExploreScreen';
 export { ForgotPasswordScreen } from './ForgotPasswordScreen';

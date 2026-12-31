@@ -2,6 +2,7 @@ export { ActionButton } from './ActionButton';
 export { AnimatedIcon, AnimatedSplashOverlay } from './animated-icon';
 export { AppCard } from './AppCard';
 export { Badge } from './Badge';
+export { DatePickerField } from './DatePickerField';
 export { ExternalLink } from './external-link';
 export { FeatureCard } from './FeatureCard';
 export { HintRow } from './hint-row';

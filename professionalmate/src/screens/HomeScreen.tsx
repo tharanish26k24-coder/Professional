@@ -149,7 +149,7 @@ export function HomeScreen() {
               <Text style={[styles.brandTitle, { color: theme.text }]}>Dashboard</Text>
             </View>
             <Pressable
-              onPress={() => setModalVisible(true)}
+              onPress={() => router.push('/add-licence')}
               style={[styles.addCircle, { backgroundColor: theme.primary }, Shadows.sm]}
               accessibilityLabel="Add licence">
               <SymbolView
@@ -221,7 +221,7 @@ export function HomeScreen() {
                 label="Add Licence"
                 variant="primary"
                 icon={{ ios: 'plus.circle.fill', android: 'add_circle', web: 'add_circle' }}
-                onPress={() => setModalVisible(true)}
+                onPress={() => router.push('/add-licence')}
                 style={styles.quickBtn}
               />
               <ActionButton

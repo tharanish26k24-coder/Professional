@@ -202,6 +202,7 @@ export async function addLicence(input: {
   provider: string;
   category: string;
   licenceNumber: string;
+  issueDate?: string;
   expiryDate: string;
   renewalCost?: string;
 }): Promise<LicenceRecord> {
@@ -212,6 +213,7 @@ export async function addLicence(input: {
     provider: input.provider.trim(),
     category: input.category.trim() || 'General',
     licenceNumber: input.licenceNumber.trim() || `PM-${Date.now().toString().slice(-4)}`,
+    issueDate: input.issueDate?.trim(),
     expiryDate: input.expiryDate.trim(),
     renewalCost: input.renewalCost?.trim(),
     updatedAt: new Date().toISOString(),
