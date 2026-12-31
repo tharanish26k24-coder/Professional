@@ -38,6 +38,13 @@ export interface LicenceAttachment {
   addedAt: string;
 }
 
+export interface ChecklistItem {
+  id: string;
+  label: string;
+  group: 'Documents' | 'Application Forms' | 'Submission';
+  completed: boolean;
+}
+
 export interface LicenceRecord {
   id: string;
   name: string;
@@ -48,6 +55,7 @@ export interface LicenceRecord {
   expiryDate: string; // YYYY-MM-DD
   renewalCost?: string;
   attachments?: LicenceAttachment[];
+  renewalChecklist?: ChecklistItem[];
   updatedAt: string;
 }
 

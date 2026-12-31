@@ -29,12 +29,15 @@ import { useTheme } from '@/hooks/use-theme';
 import {
   addLicenceAttachment,
   deleteLicence,
+  getChecklistProgress,
   getDaysRemaining,
+  getDefaultChecklist,
   getLicenceById,
   getLicenceStatus,
   removeLicenceAttachment,
   renewLicence,
   subscribeToLicenceChanges,
+  toggleChecklistItem,
 } from '@/services';
 import type { LicenceRecord } from '@/types';
 
@@ -155,6 +158,12 @@ export function LicenceDetailsScreen() {
   const status = getLicenceStatus(licence.expiryDate);
   const days = getDaysRemaining(licence.expiryDate);
   const attachments = licence.attachments ?? [];
+  const checklist =
+    licence.renewalChecklist && licence.renewalChecklist.length > 0
+      ? licence.renewalChecklist
+      : getDefaultChecklist();
+  const checklistProgress = getChecklistProgress(checklist);
+  const checklistGroups = ['Documents', 'Application Forms', 'Submission'] as const;
 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]}>
@@ -352,6 +361,81 @@ export function LicenceDetailsScreen() {
                 ))}
               </View>
             )}
+          </Animated.View>
+
+          {/* Renewal Checklist */}
+          <Animated.View entering={FadeInDown.delay(230).duration(380).springify()}>
+            <SectionHeader
+              title="Renewal Checklist"
+              actionLabel={`${checklistProgress.done}/${checklistProgress.total} done`}
+              onActionPress={() => undefined}
+            />
+            <AppCard shadow="sm" style={styles.checklistCard}>
+              <View style={styles.progressHeader}>
+                <Text style={[styles.progressLabel, { color: theme.text }]}>
+                  Completion Status
+                </Text>
+                <Badge
+                  label={`${checklistProgress.percent}%`}
+                  tone={checklistProgress.percent === 100 ? 'success' : 'primary'}
+                />
+              </View>
+              <View
+                style={[styles.progressTrack, { backgroundColor: theme.backgroundElement }]}>
+                <View
+                  style={[
+                    styles.progressFill,
+                    {
+                      width: `${checklistProgress.percent}%`,
+                      backgroundColor:
+                        checklistProgress.percent === 100 ? Palette.success : theme.primary,
+                    },
+                  ]}
+                />
+              </View>
+
+              {checklistGroups.map((group) => {
+                const tasks = checklist.filter((t) => t.group === group);
+                return (
+                  <View key={group} style={styles.groupBlock}>
+                    <Text style={[styles.groupTitle, { color: theme.textSecondary }]}>
+                      {group}
+                    </Text>
+                    {tasks.map((task) => (
+                      <Pressable
+                        key={task.id}
+                        onPress={() => toggleChecklistItem(licence.id, task.id)}
+                        style={styles.taskRow}>
+                        <View
+                          style={[
+                            styles.checkbox,
+                            {
+                              backgroundColor: task.completed ? theme.primary : theme.background,
+                              borderColor: task.completed ? theme.primary : theme.border,
+                            },
+                          ]}>
+                          {task.completed && (
+                            <SymbolView
+                              name={{ ios: 'checkmark', android: 'check', web: 'check' } as any}
+                              tintColor={Palette.white}
+                              size={12}
+                            />
+                          )}
+                        </View>
+                        <Text
+                          style={[
+                            styles.taskLabel,
+                            { color: task.completed ? theme.textMuted : theme.text },
+                            task.completed && styles.taskLabelDone,
+                          ]}>
+                          {task.label}
+                        </Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                );
+              })}
+            </AppCard>
           </Animated.View>
 
           {/* Actions */}
@@ -603,6 +687,58 @@ const styles = StyleSheet.create({
     width: '100%',
     height: 180,
     borderRadius: Radii.md,
+  },
+  checklistCard: {
+    gap: Spacing.three,
+  },
+  progressHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  progressLabel: {
+    fontSize: 15,
+    fontWeight: '700',
+  },
+  progressTrack: {
+    height: 8,
+    borderRadius: Radii.full,
+    overflow: 'hidden',
+  },
+  progressFill: {
+    height: '100%',
+    borderRadius: Radii.full,
+  },
+  groupBlock: {
+    gap: Spacing.two,
+  },
+  groupTitle: {
+    fontSize: 12,
+    fontWeight: '700',
+    textTransform: 'uppercase',
+    letterSpacing: 0.6,
+  },
+  taskRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two + 2,
+    paddingVertical: 4,
+  },
+  checkbox: {
+    width: 22,
+    height: 22,
+    borderRadius: 6,
+    borderWidth: 1.5,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  taskLabel: {
+    flex: 1,
+    fontSize: 14,
+    fontWeight: '500',
+  },
+  taskLabelDone: {
+    textDecorationLine: 'line-through',
   },
   actionsWrap: {
     gap: Spacing.two + 2,

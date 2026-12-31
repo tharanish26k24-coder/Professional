@@ -18,7 +18,9 @@ export {
   computeDashboardSummary,
   deleteLicence,
   formatRelativeTime,
+  getChecklistProgress,
   getDaysRemaining,
+  getDefaultChecklist,
   getLicenceById,
   getLicenceStatus,
   loadActivities,
@@ -26,5 +28,6 @@ export {
   removeLicenceAttachment,
   renewLicence,
   subscribeToLicenceChanges,
+  toggleChecklistItem,
   updateLicence,
 } from './licenceService';

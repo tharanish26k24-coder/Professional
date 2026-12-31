@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import type {
   ActivityItem,
+  ChecklistItem,
   DashboardSummary,
   LicenceAttachment,
   LicenceRecord,
@@ -370,6 +371,71 @@ export async function deleteLicence(id: string): Promise<void> {
     });
   }
   notifyListeners();
+}
+
+export function getDefaultChecklist(): ChecklistItem[] {
+  return [
+    { id: 'chk-1', group: 'Documents', label: 'Collect copy of existing licence', completed: false },
+    { id: 'chk-2', group: 'Documents', label: 'Gather ID & proof of address', completed: false },
+    { id: 'chk-3', group: 'Documents', label: 'Prepare supporting certificates', completed: false },
+    { id: 'chk-4', group: 'Application Forms', label: 'Complete renewal application form', completed: false },
+    { id: 'chk-5', group: 'Application Forms', label: 'Review and sign declarations', completed: false },
+    { id: 'chk-6', group: 'Submission', label: 'Pay renewal fee & save receipt', completed: false },
+    { id: 'chk-7', group: 'Submission', label: 'Submit application to authority', completed: false },
+    { id: 'chk-8', group: 'Submission', label: 'Save confirmation reference number', completed: false },
+  ];
+}
+
+export function getChecklistProgress(checklist?: ChecklistItem[]): {
+  done: number;
+  total: number;
+  percent: number;
+} {
+  const items = checklist && checklist.length > 0 ? checklist : getDefaultChecklist();
+  const done = items.filter((i) => i.completed).length;
+  const total = items.length;
+  const percent = total > 0 ? Math.round((done / total) * 100) : 0;
+  return { done, total, percent };
+}
+
+export async function toggleChecklistItem(
+  licenceId: string,
+  itemId: string,
+): Promise<LicenceRecord | null> {
+  const existing = await loadLicences();
+  const index = existing.findIndex((item) => item.id === licenceId);
+  if (index === -1) return null;
+
+  const current = existing[index];
+  const baseChecklist =
+    current.renewalChecklist && current.renewalChecklist.length > 0
+      ? current.renewalChecklist
+      : getDefaultChecklist();
+
+  const updatedChecklist = baseChecklist.map((task) =>
+    task.id === itemId ? { ...task, completed: !task.completed } : task,
+  );
+
+  const updated: LicenceRecord = {
+    ...current,
+    renewalChecklist: updatedChecklist,
+    updatedAt: new Date().toISOString(),
+  };
+
+  existing[index] = updated;
+  await AsyncStorage.setItem(LICENCES_KEY, JSON.stringify(existing));
+
+  const progress = getChecklistProgress(updatedChecklist);
+  if (progress.done === progress.total) {
+    await appendActivity({
+      title: `Checklist completed: ${current.name}`,
+      subtitle: 'All renewal tasks marked done',
+      type: 'updated',
+    });
+  }
+
+  notifyListeners();
+  return updated;
 }
 
 export function formatRelativeTime(iso: string): string {
