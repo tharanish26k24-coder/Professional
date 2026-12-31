@@ -14,6 +14,7 @@ export {
 } from './authService';
 export {
   addLicence,
+  addLicenceAttachment,
   computeDashboardSummary,
   deleteLicence,
   formatRelativeTime,
@@ -22,6 +23,7 @@ export {
   getLicenceStatus,
   loadActivities,
   loadLicences,
+  removeLicenceAttachment,
   renewLicence,
   subscribeToLicenceChanges,
   updateLicence,

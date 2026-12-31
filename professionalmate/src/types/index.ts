@@ -31,7 +31,10 @@ export type LicenceStatus = 'active' | 'expiring' | 'expired';
 export interface LicenceAttachment {
   id: string;
   name: string;
-  type: string;
+  type: 'PDF' | 'Image';
+  uri: string;
+  mimeType?: string;
+  size?: number;
   addedAt: string;
 }
 

@@ -3,6 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import type {
   ActivityItem,
   DashboardSummary,
+  LicenceAttachment,
   LicenceRecord,
   LicenceStatus,
 } from '@/types';
@@ -244,6 +245,7 @@ export async function updateLicence(
     issueDate?: string;
     expiryDate: string;
     renewalCost?: string;
+    attachments?: LicenceAttachment[];
   },
 ): Promise<LicenceRecord | null> {
   const existing = await loadLicences();
@@ -259,6 +261,7 @@ export async function updateLicence(
     issueDate: input.issueDate?.trim(),
     expiryDate: input.expiryDate.trim(),
     renewalCost: input.renewalCost?.trim(),
+    attachments: input.attachments ?? existing[index].attachments,
     updatedAt: new Date().toISOString(),
   };
 
@@ -269,6 +272,59 @@ export async function updateLicence(
     subtitle: `${updated.category} · Expires ${updated.expiryDate}`,
     type: 'updated',
   });
+  notifyListeners();
+  return updated;
+}
+
+export async function addLicenceAttachment(
+  licenceId: string,
+  attachment: Omit<LicenceAttachment, 'id' | 'addedAt'>,
+): Promise<LicenceRecord | null> {
+  const existing = await loadLicences();
+  const index = existing.findIndex((item) => item.id === licenceId);
+  if (index === -1) return null;
+
+  const record: LicenceAttachment = {
+    ...attachment,
+    id: `att-${Date.now()}`,
+    addedAt: new Date().toISOString().split('T')[0],
+  };
+
+  const current = existing[index];
+  const updated: LicenceRecord = {
+    ...current,
+    attachments: [...(current.attachments ?? []), record],
+    updatedAt: new Date().toISOString(),
+  };
+
+  existing[index] = updated;
+  await AsyncStorage.setItem(LICENCES_KEY, JSON.stringify(existing));
+  await appendActivity({
+    title: `Attached ${record.name}`,
+    subtitle: `${current.name} · ${record.type}`,
+    type: 'updated',
+  });
+  notifyListeners();
+  return updated;
+}
+
+export async function removeLicenceAttachment(
+  licenceId: string,
+  attachmentId: string,
+): Promise<LicenceRecord | null> {
+  const existing = await loadLicences();
+  const index = existing.findIndex((item) => item.id === licenceId);
+  if (index === -1) return null;
+
+  const current = existing[index];
+  const updated: LicenceRecord = {
+    ...current,
+    attachments: (current.attachments ?? []).filter((att) => att.id !== attachmentId),
+    updatedAt: new Date().toISOString(),
+  };
+
+  existing[index] = updated;
+  await AsyncStorage.setItem(LICENCES_KEY, JSON.stringify(existing));
   notifyListeners();
   return updated;
 }

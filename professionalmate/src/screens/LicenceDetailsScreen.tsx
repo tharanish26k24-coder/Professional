@@ -1,3 +1,6 @@
+import * as DocumentPicker from 'expo-document-picker';
+import { Image } from 'expo-image';
+import * as ImagePicker from 'expo-image-picker';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useCallback, useEffect, useState } from 'react';
@@ -8,7 +11,6 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
@@ -25,15 +27,23 @@ import {
 } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import {
+  addLicenceAttachment,
   deleteLicence,
   getDaysRemaining,
   getLicenceById,
   getLicenceStatus,
+  removeLicenceAttachment,
   renewLicence,
   subscribeToLicenceChanges,
-  updateLicence,
 } from '@/services';
-import type { LicenceAttachment, LicenceRecord } from '@/types';
+import type { LicenceRecord } from '@/types';
+
+function formatFileSize(bytes?: number): string {
+  if (!bytes) return '';
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
 
 export function LicenceDetailsScreen() {
   const theme = useTheme();
@@ -43,8 +53,7 @@ export function LicenceDetailsScreen() {
 
   const [licence, setLicence] = useState<LicenceRecord | null>(null);
   const [deleteVisible, setDeleteVisible] = useState(false);
-  const [attachModalVisible, setAttachModalVisible] = useState(false);
-  const [attachName, setAttachName] = useState('');
+  const [uploadError, setUploadError] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
     if (!id) return;
@@ -69,27 +78,66 @@ export function LicenceDetailsScreen() {
     router.back();
   };
 
-  const handleAddAttachment = async () => {
-    if (!licence || !attachName.trim()) return;
-    const nextAttachment: LicenceAttachment = {
-      id: `att-${Date.now()}`,
-      name: attachName.trim(),
-      type: attachName.trim().toLowerCase().endsWith('.pdf') ? 'PDF' : 'Image',
-      addedAt: new Date().toISOString().split('T')[0],
-    };
-    const nextList = [...(licence.attachments ?? []), nextAttachment];
-    await updateLicence(licence.id, {
-      name: licence.name,
-      provider: licence.provider,
-      category: licence.category,
-      licenceNumber: licence.licenceNumber,
-      issueDate: licence.issueDate,
-      expiryDate: licence.expiryDate,
-      renewalCost: licence.renewalCost,
-    });
-    setLicence({ ...licence, attachments: nextList });
-    setAttachName('');
-    setAttachModalVisible(false);
+  const handlePickPdf = async () => {
+    if (!licence) return;
+    setUploadError(null);
+    try {
+      const result = await DocumentPicker.getDocumentAsync({
+        type: 'application/pdf',
+        copyToCacheDirectory: true,
+        multiple: false,
+      });
+
+      if (result.canceled || !result.assets?.length) return;
+      const file = result.assets[0];
+
+      await addLicenceAttachment(licence.id, {
+        name: file.name || 'certificate.pdf',
+        type: 'PDF',
+        uri: file.uri,
+        mimeType: file.mimeType ?? 'application/pdf',
+        size: file.size,
+      });
+    } catch {
+      setUploadError('Unable to pick PDF document. Please try again.');
+    }
+  };
+
+  const handlePickImage = async () => {
+    if (!licence) return;
+    setUploadError(null);
+    try {
+      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!permission.granted) {
+        setUploadError('Media library permission is required to upload certificate images.');
+        return;
+      }
+
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        quality: 0.85,
+        allowsEditing: false,
+      });
+
+      if (result.canceled || !result.assets?.length) return;
+      const asset = result.assets[0];
+      const fallbackName = `certificate-${Date.now()}.jpg`;
+
+      await addLicenceAttachment(licence.id, {
+        name: asset.fileName || fallbackName,
+        type: 'Image',
+        uri: asset.uri,
+        mimeType: asset.mimeType ?? 'image/jpeg',
+        size: asset.fileSize,
+      });
+    } catch {
+      setUploadError('Unable to pick image. Please try again.');
+    }
+  };
+
+  const handleRemoveAttachment = async (attachmentId: string) => {
+    if (!licence) return;
+    await removeLicenceAttachment(licence.id, attachmentId);
   };
 
   if (!licence) {
@@ -97,11 +145,7 @@ export function LicenceDetailsScreen() {
       <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]}>
         <View style={styles.emptyWrap}>
           <Text style={[styles.emptyTitle, { color: theme.text }]}>Licence not found</Text>
-          <ActionButton
-            label="Go Back"
-            variant="primary"
-            onPress={() => router.back()}
-          />
+          <ActionButton label="Go Back" variant="primary" onPress={() => router.back()} />
         </View>
       </SafeAreaView>
     );
@@ -219,13 +263,29 @@ export function LicenceDetailsScreen() {
             </AppCard>
           </Animated.View>
 
-          {/* Certificate Attachments */}
+          {/* Certificate Uploads & Attachments */}
           <Animated.View entering={FadeInDown.delay(200).duration(380).springify()}>
-            <SectionHeader
-              title="Certificate Attachments"
-              actionLabel="+ Add"
-              onActionPress={() => setAttachModalVisible(true)}
-            />
+            <SectionHeader title="Certificate Attachments" />
+
+            <View style={styles.uploadRow}>
+              <ActionButton
+                label="Upload PDF"
+                variant="secondary"
+                icon={{ ios: 'doc.badge.plus', android: 'upload_file', web: 'upload_file' }}
+                onPress={handlePickPdf}
+                style={styles.flexBtn}
+              />
+              <ActionButton
+                label="Upload Image"
+                variant="secondary"
+                icon={{ ios: 'photo.badge.plus', android: 'add_photo_alternate', web: 'add_photo_alternate' }}
+                onPress={handlePickImage}
+                style={styles.flexBtn}
+              />
+            </View>
+
+            {uploadError && <Text style={styles.uploadError}>{uploadError}</Text>}
+
             {attachments.length === 0 ? (
               <AppCard shadow="sm" style={styles.emptyAttachCard}>
                 <SymbolView
@@ -234,26 +294,60 @@ export function LicenceDetailsScreen() {
                   size={22}
                 />
                 <Text style={[styles.emptyAttachText, { color: theme.textSecondary }]}>
-                  No certificates attached yet. Tap &ldquo;+ Add&rdquo; to record a certificate file.
+                  No certificates attached yet. Upload a PDF document or certificate image above.
                 </Text>
               </AppCard>
             ) : (
               <View style={styles.attachList}>
                 {attachments.map((att) => (
                   <AppCard key={att.id} shadow="sm" style={styles.attachCard}>
-                    <View style={[styles.attachIcon, { backgroundColor: theme.primarySoft }]}>
-                      <SymbolView
-                        name={{ ios: 'doc.fill', android: 'description', web: 'description' } as any}
-                        tintColor={theme.primary}
-                        size={18}
+                    <View style={styles.attachTop}>
+                      <View
+                        style={[
+                          styles.attachIcon,
+                          {
+                            backgroundColor:
+                              att.type === 'PDF' ? '#FEF2F2' : theme.primarySoft,
+                          },
+                        ]}>
+                        <SymbolView
+                          name={
+                            (att.type === 'PDF'
+                              ? { ios: 'doc.fill', android: 'picture_as_pdf', web: 'picture_as_pdf' }
+                              : { ios: 'photo.fill', android: 'image', web: 'image' }) as any
+                          }
+                          tintColor={att.type === 'PDF' ? '#DC2626' : theme.primary}
+                          size={18}
+                        />
+                      </View>
+                      <View style={styles.attachBody}>
+                        <Text style={[styles.attachName, { color: theme.text }]} numberOfLines={1}>
+                          {att.name}
+                        </Text>
+                        <Text style={[styles.attachMeta, { color: theme.textMuted }]}>
+                          {att.type}
+                          {att.size ? ` · ${formatFileSize(att.size)}` : ''} · Added {att.addedAt}
+                        </Text>
+                      </View>
+                      <Pressable
+                        onPress={() => handleRemoveAttachment(att.id)}
+                        style={[styles.removeBtn, { backgroundColor: '#FEF2F2' }]}
+                        hitSlop={6}>
+                        <SymbolView
+                          name={{ ios: 'trash.fill', android: 'delete', web: 'delete' } as any}
+                          tintColor="#DC2626"
+                          size={14}
+                        />
+                      </Pressable>
+                    </View>
+
+                    {att.type === 'Image' && att.uri && (
+                      <Image
+                        source={{ uri: att.uri }}
+                        style={styles.previewImage}
+                        contentFit="cover"
                       />
-                    </View>
-                    <View style={styles.attachBody}>
-                      <Text style={[styles.attachName, { color: theme.text }]}>{att.name}</Text>
-                      <Text style={[styles.attachMeta, { color: theme.textMuted }]}>
-                        {att.type} · Added {att.addedAt}
-                      </Text>
-                    </View>
+                    )}
                   </AppCard>
                 ))}
               </View>
@@ -295,45 +389,6 @@ export function LicenceDetailsScreen() {
           </Animated.View>
         </View>
       </ScrollView>
-
-      {/* Add Attachment Modal */}
-      <Modal
-        visible={attachModalVisible}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setAttachModalVisible(false)}>
-        <Pressable style={styles.modalBackdrop} onPress={() => setAttachModalVisible(false)}>
-          <Pressable
-            style={[styles.modalCard, { backgroundColor: theme.surface }, Shadows.lg]}
-            onPress={() => undefined}>
-            <Text style={[styles.modalTitle, { color: theme.text }]}>Add Certificate</Text>
-            <TextInput
-              value={attachName}
-              onChangeText={setAttachName}
-              placeholder="e.g. medical-certificate-2026.pdf"
-              placeholderTextColor={theme.textMuted}
-              style={[
-                styles.modalInput,
-                { backgroundColor: theme.background, borderColor: theme.border, color: theme.text },
-              ]}
-            />
-            <View style={styles.modalActions}>
-              <ActionButton
-                label="Cancel"
-                variant="secondary"
-                onPress={() => setAttachModalVisible(false)}
-                style={styles.flexBtn}
-              />
-              <ActionButton
-                label="Attach"
-                variant="primary"
-                onPress={handleAddAttachment}
-                style={styles.flexBtn}
-              />
-            </View>
-          </Pressable>
-        </Pressable>
-      </Modal>
 
       {/* Delete Confirmation Modal */}
       <Modal
@@ -487,6 +542,17 @@ const styles = StyleSheet.create({
   divider: {
     height: 1,
   },
+  uploadRow: {
+    flexDirection: 'row',
+    gap: Spacing.two,
+    marginBottom: Spacing.two + 2,
+  },
+  uploadError: {
+    color: '#DC2626',
+    fontSize: 12,
+    fontWeight: '500',
+    marginBottom: Spacing.two,
+  },
   emptyAttachCard: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -498,9 +564,12 @@ const styles = StyleSheet.create({
     lineHeight: 19,
   },
   attachList: {
-    gap: Spacing.two,
+    gap: Spacing.two + 2,
   },
   attachCard: {
+    gap: Spacing.two + 2,
+  },
+  attachTop: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.two + 2,
@@ -522,6 +591,18 @@ const styles = StyleSheet.create({
   },
   attachMeta: {
     fontSize: 12,
+  },
+  removeBtn: {
+    width: 32,
+    height: 32,
+    borderRadius: Radii.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  previewImage: {
+    width: '100%',
+    height: 180,
+    borderRadius: Radii.md,
   },
   actionsWrap: {
     gap: Spacing.two + 2,
@@ -568,13 +649,6 @@ const styles = StyleSheet.create({
   modalSub: {
     fontSize: 14,
     lineHeight: 20,
-  },
-  modalInput: {
-    borderWidth: 1,
-    borderRadius: Radii.md,
-    paddingHorizontal: Spacing.three,
-    height: 46,
-    fontSize: 14,
   },
   modalActions: {
     flexDirection: 'row',
