@@ -1,1 +1,27 @@
 .DS_Store
+
+# Dependencies
+node_modules/
+
+# Expo
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+
+# Environment & Secrets
+.env
+.env.local
+.env*.local
+*.jks
+*.keystore
+*.p8
+*.p12
+*.key
+*.mobileprovision
+android/local.properties
+
+# Build outputs (do not commit binaries unless explicitly requested)
+apk/*.apk
+apk/*.aab
+*.tsbuildinfo
