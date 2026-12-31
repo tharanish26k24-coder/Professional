@@ -33,6 +33,11 @@ export {
   updateLicence,
 } from './licenceService';
 export {
+  cancelAllScheduledReminders,
+  requestNotificationPermissions,
+  scheduleLicenceReminders,
+} from './notificationService';
+export {
   DEFAULT_REMINDER_PREFS,
   getNextReminderWindow,
   loadReminderPrefs,

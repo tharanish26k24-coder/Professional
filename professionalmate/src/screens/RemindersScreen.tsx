@@ -5,7 +5,7 @@ import { Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { AppCard, Badge, SectionHeader } from '@/components';
+import { ActionButton, AppCard, Badge, SectionHeader } from '@/components';
 import { getCategoryMeta } from '@/constants/categories';
 import {
   BottomTabInset,
@@ -16,6 +16,7 @@ import {
 } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import {
+  cancelAllScheduledReminders,
   DEFAULT_REMINDER_PREFS,
   getDaysRemaining,
   getExpiryDisplay,
@@ -27,6 +28,7 @@ import {
   type ReminderPreferences,
   renewLicence,
   saveReminderPrefs,
+  scheduleLicenceReminders,
   subscribeToLicenceChanges,
 } from '@/services';
 import type { LicenceRecord } from '@/types';
@@ -35,6 +37,7 @@ export function RemindersScreen() {
   const theme = useTheme();
   const [licences, setLicences] = useState<LicenceRecord[]>([]);
   const [prefs, setPrefs] = useState<ReminderPreferences>(DEFAULT_REMINDER_PREFS);
+  const [notificationStatus, setNotificationStatus] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
     const [loadedLicences, loadedPrefs] = await Promise.all([
@@ -59,6 +62,13 @@ export function RemindersScreen() {
     const next: ReminderPreferences = { ...prefs, enabled };
     setPrefs(next);
     await saveReminderPrefs(next);
+    if (!enabled) {
+      await cancelAllScheduledReminders();
+      setNotificationStatus('All scheduled renewal notifications cancelled.');
+    } else {
+      const result = await scheduleLicenceReminders(licences, next);
+      setNotificationStatus(result.message);
+    }
   };
 
   const handleToggleDay = async (day: ReminderDayOption) => {
@@ -69,6 +79,13 @@ export function RemindersScreen() {
     const next: ReminderPreferences = { ...prefs, leadDays: nextDays };
     setPrefs(next);
     await saveReminderPrefs(next);
+    const result = await scheduleLicenceReminders(licences, next);
+    setNotificationStatus(result.message);
+  };
+
+  const handleSyncNotifications = async () => {
+    const result = await scheduleLicenceReminders(licences, prefs);
+    setNotificationStatus(result.message);
   };
 
   const maxLeadDays = prefs.leadDays.length > 0 ? Math.max(...prefs.leadDays) : 0;
@@ -211,6 +228,19 @@ export function RemindersScreen() {
                   );
                 })}
               </View>
+
+              <ActionButton
+                label="Schedule Notifications"
+                variant="secondary"
+                icon={{ ios: 'bell.badge.fill', android: 'notifications_active', web: 'notifications_active' }}
+                onPress={handleSyncNotifications}
+              />
+
+              {notificationStatus && (
+                <Text style={[styles.notifStatus, { color: theme.primary }]}>
+                  {notificationStatus}
+                </Text>
+              )}
             </AppCard>
           </Animated.View>
 
@@ -356,6 +386,11 @@ const styles = StyleSheet.create({
   dayChipText: {
     fontSize: 13,
     fontWeight: '700',
+  },
+  notifStatus: {
+    fontSize: 12,
+    fontWeight: '600',
+    lineHeight: 17,
   },
   list: {
     gap: Spacing.two + 4,
