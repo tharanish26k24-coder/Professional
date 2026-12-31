@@ -1,3 +1,3 @@
-import { HomeScreen } from '@/screens';
+import { SplashScreen } from '@/screens';
 
-export default HomeScreen;
+export default SplashScreen;
