@@ -33,6 +33,7 @@ import {
   loadLicences,
   loadReminderPrefs,
   logoutUser,
+  persistFileUri,
   type ReminderPreferences,
   saveReminderPrefs,
   subscribeToLicenceChanges,
@@ -102,10 +103,11 @@ export function ProfileScreen() {
     });
 
     if (result.canceled || !result.assets?.length) return;
-    const uri = result.assets[0].uri;
-    const updated = await updateCurrentUserProfile({ avatarUri: uri });
+    const asset = result.assets[0];
+    const storedUri = await persistFileUri(asset.uri, asset.fileName || 'profile-avatar.jpg');
+    const updated = await updateCurrentUserProfile({ avatarUri: storedUri });
     if (updated.ok) {
-      setAvatarUri(uri);
+      setAvatarUri(storedUri);
       setFeedback('Profile photo updated.');
     }
   };

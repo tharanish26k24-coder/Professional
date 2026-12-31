@@ -13,6 +13,7 @@ export {
   validatePassword,
   verifyRegisteredEmail,
 } from './authService';
+export { deleteStoredFile, persistFileUri } from './fileStorage';
 export {
   addLicence,
   addLicenceAttachment,

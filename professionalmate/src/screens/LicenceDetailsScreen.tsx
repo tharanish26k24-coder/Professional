@@ -34,6 +34,7 @@ import {
   getDefaultChecklist,
   getLicenceById,
   getLicenceStatus,
+  persistFileUri,
   removeLicenceAttachment,
   renewLicenceWithDate,
   subscribeToLicenceChanges,
@@ -95,11 +96,13 @@ export function LicenceDetailsScreen() {
 
       if (result.canceled || !result.assets?.length) return;
       const file = result.assets[0];
+      const fileName = file.name || 'certificate.pdf';
+      const storedUri = await persistFileUri(file.uri, fileName);
 
       await addLicenceAttachment(licence.id, {
-        name: file.name || 'certificate.pdf',
+        name: fileName,
         type: 'PDF',
-        uri: file.uri,
+        uri: storedUri,
         mimeType: file.mimeType ?? 'application/pdf',
         size: file.size,
       });
@@ -127,11 +130,13 @@ export function LicenceDetailsScreen() {
       if (result.canceled || !result.assets?.length) return;
       const asset = result.assets[0];
       const fallbackName = `certificate-${Date.now()}.jpg`;
+      const fileName = asset.fileName || fallbackName;
+      const storedUri = await persistFileUri(asset.uri, fileName);
 
       await addLicenceAttachment(licence.id, {
-        name: asset.fileName || fallbackName,
+        name: fileName,
         type: 'Image',
-        uri: asset.uri,
+        uri: storedUri,
         mimeType: asset.mimeType ?? 'image/jpeg',
         size: asset.fileSize,
       });
