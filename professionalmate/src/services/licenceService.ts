@@ -255,6 +255,21 @@ export async function renewLicence(id: string, months = 12): Promise<LicenceReco
   return updated;
 }
 
+export async function deleteLicence(id: string): Promise<void> {
+  const existing = await loadLicences();
+  const target = existing.find((item) => item.id === id);
+  const next = existing.filter((item) => item.id !== id);
+  await AsyncStorage.setItem(LICENCES_KEY, JSON.stringify(next));
+  if (target) {
+    await appendActivity({
+      title: `Removed ${target.name}`,
+      subtitle: `${target.provider} · ${target.licenceNumber}`,
+      type: 'deleted',
+    });
+  }
+  notifyListeners();
+}
+
 export function formatRelativeTime(iso: string): string {
   const diffMs = Date.now() - new Date(iso).getTime();
   const mins = Math.floor(diffMs / 60000);

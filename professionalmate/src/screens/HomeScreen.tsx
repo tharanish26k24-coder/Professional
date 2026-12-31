@@ -232,10 +232,10 @@ export function HomeScreen() {
                 style={styles.quickBtn}
               />
               <ActionButton
-                label="Explore"
+                label="My Licences"
                 variant="secondary"
-                icon={{ ios: 'square.grid.2x2.fill', android: 'grid_view', web: 'grid_view' }}
-                onPress={() => router.push('/(tabs)/explore')}
+                icon={{ ios: 'doc.text.fill', android: 'description', web: 'description' }}
+                onPress={() => router.push('/(tabs)/licences')}
                 style={styles.quickBtn}
               />
             </View>

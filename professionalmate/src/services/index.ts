@@ -15,6 +15,7 @@ export {
 export {
   addLicence,
   computeDashboardSummary,
+  deleteLicence,
   formatRelativeTime,
   getDaysRemaining,
   getLicenceStatus,

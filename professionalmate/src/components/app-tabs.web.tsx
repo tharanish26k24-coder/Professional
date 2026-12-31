@@ -6,6 +6,7 @@ import {
   TabTrigger,
   TabTriggerSlotProps,
 } from 'expo-router/ui';
+import { SymbolView } from 'expo-symbols';
 import type { ComponentProps } from 'react';
 import { Pressable, StyleSheet, Text, useColorScheme, View } from 'react-native';
 
@@ -17,11 +18,28 @@ export default function AppTabs() {
       <TabSlot style={{ height: '100%' }} />
       <TabList asChild>
         <CustomTabList>
-          <TabTrigger name="home" href="/(tabs)" asChild>
-            <TabButton>Home</TabButton>
+          <TabTrigger name="index" href="/(tabs)" asChild>
+            <TabButton
+              icon={{ ios: 'square.grid.2x2.fill', android: 'dashboard', web: 'dashboard' }}>
+              Dashboard
+            </TabButton>
           </TabTrigger>
-          <TabTrigger name="explore" href="/(tabs)/explore" asChild>
-            <TabButton>Explore</TabButton>
+          <TabTrigger name="licences" href="/(tabs)/licences" asChild>
+            <TabButton
+              icon={{ ios: 'doc.text.fill', android: 'description', web: 'description' }}>
+              My Licences
+            </TabButton>
+          </TabTrigger>
+          <TabTrigger name="reminders" href="/(tabs)/reminders" asChild>
+            <TabButton
+              icon={{ ios: 'bell.fill', android: 'notifications', web: 'notifications' }}>
+              Reminders
+            </TabButton>
+          </TabTrigger>
+          <TabTrigger name="profile" href="/(tabs)/profile" asChild>
+            <TabButton icon={{ ios: 'person.fill', android: 'person', web: 'person' }}>
+              Profile
+            </TabButton>
           </TabTrigger>
         </CustomTabList>
       </TabList>
@@ -30,9 +48,11 @@ export default function AppTabs() {
 }
 
 type TabButtonProps = Omit<TabTriggerSlotProps, 'ref'> &
-  Pick<ComponentProps<typeof Pressable>, 'ref'>;
+  Pick<ComponentProps<typeof Pressable>, 'ref'> & {
+    icon: { ios: string; android: string; web: string };
+  };
 
-export function TabButton({ children, isFocused, ...props }: TabButtonProps) {
+export function TabButton({ children, isFocused, icon, ...props }: TabButtonProps) {
   const scheme = useColorScheme();
   const colors = Colors[scheme === 'dark' ? 'dark' : 'light'];
 
@@ -45,6 +65,11 @@ export function TabButton({ children, isFocused, ...props }: TabButtonProps) {
             backgroundColor: isFocused ? colors.primarySoft : 'transparent',
           },
         ]}>
+        <SymbolView
+          name={icon as any}
+          tintColor={isFocused ? colors.primary : colors.textMuted}
+          size={16}
+        />
         <Text
           style={[
             styles.tabButtonText,
@@ -82,16 +107,16 @@ export function CustomTabList(props: TabListProps) {
 const styles = StyleSheet.create({
   tabListContainer: {
     position: 'absolute',
+    bottom: Spacing.three,
     width: '100%',
     paddingHorizontal: Spacing.three,
-    paddingTop: Spacing.three,
     justifyContent: 'center',
     alignItems: 'center',
     flexDirection: 'row',
   },
   innerContainer: {
     paddingVertical: Spacing.two,
-    paddingHorizontal: Spacing.three + 4,
+    paddingHorizontal: Spacing.three,
     borderRadius: Radii.full,
     borderWidth: 1,
     flexDirection: 'row',
@@ -99,6 +124,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     flexGrow: 1,
     maxWidth: MaxContentWidth,
+    gap: Spacing.two,
   },
   brandRow: {
     flexDirection: 'row',
@@ -111,25 +137,29 @@ const styles = StyleSheet.create({
     borderRadius: 5,
   },
   brandText: {
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: '700',
     letterSpacing: -0.2,
   },
   linksRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.one,
+    gap: 4,
+    flexWrap: 'wrap',
   },
   pressed: {
     opacity: 0.75,
   },
   tabButtonView: {
-    paddingVertical: 7,
-    paddingHorizontal: Spacing.three,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
     borderRadius: Radii.full,
   },
   tabButtonText: {
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: '600',
   },
 });
