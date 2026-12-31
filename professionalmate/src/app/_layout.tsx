@@ -20,6 +20,7 @@ export default function RootLayout() {
         <Stack.Screen name="register" />
         <Stack.Screen name="forgot-password" />
         <Stack.Screen name="add-licence" />
+        <Stack.Screen name="licence-details" />
         <Stack.Screen name="(tabs)" />
       </Stack>
     </ThemeProvider>

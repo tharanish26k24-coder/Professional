@@ -249,7 +249,9 @@ export function LicencesScreen() {
                       {/* Actions Row: View, Edit, Delete */}
                       <View style={[styles.actionRow, { borderTopColor: theme.border }]}>
                         <Pressable
-                          onPress={() => setViewing(item)}
+                          onPress={() =>
+                            router.push({ pathname: '/licence-details', params: { id: item.id } })
+                          }
                           style={[styles.actionBtn, { backgroundColor: theme.backgroundElement }]}>
                           <SymbolView
                             name={{ ios: 'eye.fill', android: 'visibility', web: 'visibility' } as any}

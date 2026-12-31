@@ -28,6 +28,13 @@ export interface AuthResult {
 
 export type LicenceStatus = 'active' | 'expiring' | 'expired';
 
+export interface LicenceAttachment {
+  id: string;
+  name: string;
+  type: string;
+  addedAt: string;
+}
+
 export interface LicenceRecord {
   id: string;
   name: string;
@@ -37,6 +44,7 @@ export interface LicenceRecord {
   issueDate?: string; // YYYY-MM-DD
   expiryDate: string; // YYYY-MM-DD
   renewalCost?: string;
+  attachments?: LicenceAttachment[];
   updatedAt: string;
 }
 

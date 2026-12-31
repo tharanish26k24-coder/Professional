@@ -3,6 +3,7 @@ export { AuthScreen } from './AuthScreen';
 export { ExploreScreen } from './ExploreScreen';
 export { ForgotPasswordScreen } from './ForgotPasswordScreen';
 export { HomeScreen } from './HomeScreen';
+export { LicenceDetailsScreen } from './LicenceDetailsScreen';
 export { LicencesScreen } from './LicencesScreen';
 export { LoginScreen } from './LoginScreen';
 export { ProfileScreen } from './ProfileScreen';
