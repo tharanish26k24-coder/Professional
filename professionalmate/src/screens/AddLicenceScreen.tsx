@@ -1,6 +1,6 @@
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -25,7 +25,7 @@ import {
   Spacing,
 } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { addLicence } from '@/services';
+import { addLicence, getLicenceById, updateLicence } from '@/services';
 
 function todayISO(): string {
   return new Date().toISOString().split('T')[0];
@@ -49,6 +49,9 @@ type FieldErrors = {
 export function AddLicenceScreen() {
   const theme = useTheme();
   const router = useRouter();
+  const params = useLocalSearchParams<{ id?: string }>();
+  const editId = typeof params.id === 'string' ? params.id : undefined;
+  const isEditing = Boolean(editId);
 
   const [name, setName] = useState('');
   const [licenceNumber, setLicenceNumber] = useState('');
@@ -59,6 +62,23 @@ export function AddLicenceScreen() {
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [bannerError, setBannerError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (!editId) return;
+    let active = true;
+    getLicenceById(editId).then((record) => {
+      if (!active || !record) return;
+      setName(record.name);
+      setLicenceNumber(record.licenceNumber);
+      setAuthority(record.provider);
+      setCategory(record.category);
+      if (record.issueDate) setIssueDate(record.issueDate);
+      setExpiryDate(record.expiryDate);
+    });
+    return () => {
+      active = false;
+    };
+  }, [editId]);
 
   const handleSave = async () => {
     setBannerError(null);
@@ -86,14 +106,25 @@ export function AddLicenceScreen() {
 
     setSubmitting(true);
     try {
-      await addLicence({
-        name,
-        licenceNumber,
-        provider: authority,
-        category,
-        issueDate,
-        expiryDate,
-      });
+      if (editId) {
+        await updateLicence(editId, {
+          name,
+          licenceNumber,
+          provider: authority,
+          category,
+          issueDate,
+          expiryDate,
+        });
+      } else {
+        await addLicence({
+          name,
+          licenceNumber,
+          provider: authority,
+          category,
+          issueDate,
+          expiryDate,
+        });
+      }
       router.back();
     } finally {
       setSubmitting(false);
@@ -127,9 +158,13 @@ export function AddLicenceScreen() {
                 />
               </Pressable>
               <View style={styles.headerText}>
-                <Text style={[styles.title, { color: theme.text }]}>Add Licence</Text>
+                <Text style={[styles.title, { color: theme.text }]}>
+                  {isEditing ? 'Edit Licence' : 'Add Licence'}
+                </Text>
                 <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
-                  Saved locally and synced with your dashboard.
+                  {isEditing
+                    ? 'Update licence details and save changes locally.'
+                    : 'Saved locally and synced with your dashboard.'}
                 </Text>
               </View>
             </Animated.View>
@@ -334,7 +369,13 @@ export function AddLicenceScreen() {
                     style={styles.actionBtn}
                   />
                   <ActionButton
-                    label={submitting ? 'Saving...' : 'Save Licence'}
+                    label={
+                      submitting
+                        ? 'Saving...'
+                        : isEditing
+                          ? 'Update Licence'
+                          : 'Save Licence'
+                    }
                     variant="primary"
                     icon={{ ios: 'checkmark.circle.fill', android: 'check_circle', web: 'check_circle' }}
                     onPress={handleSave}

@@ -18,9 +18,11 @@ export {
   deleteLicence,
   formatRelativeTime,
   getDaysRemaining,
+  getLicenceById,
   getLicenceStatus,
   loadActivities,
   loadLicences,
   renewLicence,
   subscribeToLicenceChanges,
+  updateLicence,
 } from './licenceService';

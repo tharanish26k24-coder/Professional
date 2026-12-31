@@ -229,6 +229,50 @@ export async function addLicence(input: {
   return record;
 }
 
+export async function getLicenceById(id: string): Promise<LicenceRecord | null> {
+  const existing = await loadLicences();
+  return existing.find((item) => item.id === id) ?? null;
+}
+
+export async function updateLicence(
+  id: string,
+  input: {
+    name: string;
+    provider: string;
+    category: string;
+    licenceNumber: string;
+    issueDate?: string;
+    expiryDate: string;
+    renewalCost?: string;
+  },
+): Promise<LicenceRecord | null> {
+  const existing = await loadLicences();
+  const index = existing.findIndex((item) => item.id === id);
+  if (index === -1) return null;
+
+  const updated: LicenceRecord = {
+    ...existing[index],
+    name: input.name.trim(),
+    provider: input.provider.trim(),
+    category: input.category.trim() || 'Other',
+    licenceNumber: input.licenceNumber.trim(),
+    issueDate: input.issueDate?.trim(),
+    expiryDate: input.expiryDate.trim(),
+    renewalCost: input.renewalCost?.trim(),
+    updatedAt: new Date().toISOString(),
+  };
+
+  existing[index] = updated;
+  await AsyncStorage.setItem(LICENCES_KEY, JSON.stringify(existing));
+  await appendActivity({
+    title: `Updated ${updated.name}`,
+    subtitle: `${updated.category} · Expires ${updated.expiryDate}`,
+    type: 'updated',
+  });
+  notifyListeners();
+  return updated;
+}
+
 export async function renewLicence(id: string, months = 12): Promise<LicenceRecord | null> {
   const existing = await loadLicences();
   const index = existing.findIndex((item) => item.id === id);
