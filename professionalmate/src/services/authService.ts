@@ -144,6 +144,62 @@ export async function getCurrentUser(): Promise<Omit<UserAccount, 'password'> | 
   }
 }
 
+export async function verifyRegisteredEmail(email: string): Promise<AuthResult> {
+  const emailErr = validateEmail(email);
+  if (emailErr) return { ok: false, error: emailErr };
+
+  const normalizedEmail = normalizeEmail(email);
+  const users = await loadUsers();
+  const account = users.find((u) => normalizeEmail(u.email) === normalizedEmail);
+
+  if (!account) {
+    return {
+      ok: false,
+      error: 'No registered account found with this email address.',
+    };
+  }
+
+  return { ok: true, user: sanitizeUser(account) };
+}
+
+export async function resetPassword(
+  email: string,
+  newPassword: string,
+  confirmPassword: string,
+): Promise<AuthResult> {
+  const emailErr = validateEmail(email);
+  if (emailErr) return { ok: false, error: emailErr };
+
+  const passwordErr = validatePassword(newPassword);
+  if (passwordErr) return { ok: false, error: passwordErr };
+
+  if (!confirmPassword) {
+    return { ok: false, error: 'Please confirm your new password.' };
+  }
+  if (newPassword !== confirmPassword) {
+    return { ok: false, error: 'Passwords do not match.' };
+  }
+
+  const normalizedEmail = normalizeEmail(email);
+  const users = await loadUsers();
+  const index = users.findIndex((u) => normalizeEmail(u.email) === normalizedEmail);
+
+  if (index === -1) {
+    return {
+      ok: false,
+      error: 'No registered account found with this email address.',
+    };
+  }
+
+  users[index] = {
+    ...users[index],
+    password: newPassword,
+  };
+
+  await saveUsers(users);
+  return { ok: true, user: sanitizeUser(users[index]) };
+}
+
 export async function logoutUser(): Promise<void> {
   await AsyncStorage.removeItem(SESSION_STORAGE_KEY);
 }

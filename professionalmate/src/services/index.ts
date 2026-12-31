@@ -5,8 +5,10 @@ export {
   loginUser,
   logoutUser,
   registerUser,
+  resetPassword,
   validateEmail,
   validateMobile,
   validateName,
   validatePassword,
+  verifyRegisteredEmail,
 } from './authService';

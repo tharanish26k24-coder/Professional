@@ -201,6 +201,14 @@ export function LoginScreen() {
                     {fieldErrors.password && (
                       <Text style={styles.fieldError}>{fieldErrors.password}</Text>
                     )}
+                    <Pressable
+                      onPress={() => router.push('/forgot-password')}
+                      style={styles.forgotLinkWrap}
+                      hitSlop={6}>
+                      <Text style={[styles.forgotLink, { color: theme.primary }]}>
+                        Forgot Password?
+                      </Text>
+                    </Pressable>
                   </View>
 
                   <ActionButton
@@ -319,6 +327,14 @@ const styles = StyleSheet.create({
     color: '#DC2626',
     fontSize: 12,
     fontWeight: '500',
+  },
+  forgotLinkWrap: {
+    alignSelf: 'flex-end',
+    marginTop: 2,
+  },
+  forgotLink: {
+    fontSize: 13,
+    fontWeight: '600',
   },
   submitBtn: {
     marginTop: Spacing.one,
