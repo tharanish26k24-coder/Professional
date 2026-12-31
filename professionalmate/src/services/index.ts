@@ -6,6 +6,7 @@ export {
   logoutUser,
   registerUser,
   resetPassword,
+  updateCurrentUserProfile,
   validateEmail,
   validateMobile,
   validateName,

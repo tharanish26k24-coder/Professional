@@ -17,6 +17,7 @@ export interface UserAccount {
   email: string;
   mobile: string;
   password: string;
+  avatarUri?: string;
   createdAt: string;
 }
 

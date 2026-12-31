@@ -200,6 +200,56 @@ export async function resetPassword(
   return { ok: true, user: sanitizeUser(users[index]) };
 }
 
+export async function updateCurrentUserProfile(input: {
+  name?: string;
+  mobile?: string;
+  avatarUri?: string;
+}): Promise<AuthResult> {
+  const current = await getCurrentUser();
+  if (!current) {
+    return { ok: false, error: 'No active user session found.' };
+  }
+
+  const nextName = input.name !== undefined ? input.name.trim() : current.name;
+  const nextMobile =
+    input.mobile !== undefined ? input.mobile.replace(/\D/g, '') : current.mobile;
+
+  const nameErr = validateName(nextName);
+  if (nameErr) return { ok: false, error: nameErr };
+
+  const mobileErr = validateMobile(nextMobile);
+  if (mobileErr) return { ok: false, error: mobileErr };
+
+  const users = await loadUsers();
+  const index = users.findIndex(
+    (u) => normalizeEmail(u.email) === normalizeEmail(current.email),
+  );
+
+  const nextAvatar = input.avatarUri !== undefined ? input.avatarUri : current.avatarUri;
+
+  if (index !== -1) {
+    users[index] = {
+      ...users[index],
+      name: nextName,
+      mobile: nextMobile,
+      avatarUri: nextAvatar,
+    };
+    await saveUsers(users);
+    const safeUser = sanitizeUser(users[index]);
+    await AsyncStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(safeUser));
+    return { ok: true, user: safeUser };
+  }
+
+  const updatedSession = {
+    ...current,
+    name: nextName,
+    mobile: nextMobile,
+    avatarUri: nextAvatar,
+  };
+  await AsyncStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(updatedSession));
+  return { ok: true, user: updatedSession };
+}
+
 export async function logoutUser(): Promise<void> {
   await AsyncStorage.removeItem(SESSION_STORAGE_KEY);
 }
