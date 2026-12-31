@@ -45,6 +45,14 @@ export interface ChecklistItem {
   completed: boolean;
 }
 
+export interface RenewalHistoryEntry {
+  id: string;
+  previousExpiryDate: string;
+  newExpiryDate: string;
+  renewedAt: string; // YYYY-MM-DD
+  status: 'Completed';
+}
+
 export interface LicenceRecord {
   id: string;
   name: string;
@@ -56,6 +64,7 @@ export interface LicenceRecord {
   renewalCost?: string;
   attachments?: LicenceAttachment[];
   renewalChecklist?: ChecklistItem[];
+  renewalHistory?: RenewalHistoryEntry[];
   updatedAt: string;
 }
 

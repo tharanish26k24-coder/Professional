@@ -16,7 +16,7 @@ import {
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { ActionButton, AppCard, Badge, SectionHeader } from '@/components';
+import { ActionButton, AppCard, Badge, DatePickerField, SectionHeader } from '@/components';
 import { getCategoryMeta } from '@/constants/categories';
 import {
   MaxContentWidth,
@@ -35,7 +35,7 @@ import {
   getLicenceById,
   getLicenceStatus,
   removeLicenceAttachment,
-  renewLicence,
+  renewLicenceWithDate,
   subscribeToLicenceChanges,
   toggleChecklistItem,
 } from '@/services';
@@ -56,6 +56,8 @@ export function LicenceDetailsScreen() {
 
   const [licence, setLicence] = useState<LicenceRecord | null>(null);
   const [deleteVisible, setDeleteVisible] = useState(false);
+  const [renewVisible, setRenewVisible] = useState(false);
+  const [nextExpiryDate, setNextExpiryDate] = useState('');
   const [uploadError, setUploadError] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
@@ -138,6 +140,22 @@ export function LicenceDetailsScreen() {
     }
   };
 
+  const handleOpenRenew = () => {
+    if (!licence) return;
+    const base = new Date(`${licence.expiryDate}T00:00:00`);
+    const today = new Date();
+    const start = base > today ? base : today;
+    start.setFullYear(start.getFullYear() + 1);
+    setNextExpiryDate(start.toISOString().split('T')[0]);
+    setRenewVisible(true);
+  };
+
+  const handleConfirmRenew = async () => {
+    if (!licence || !/^\d{4}-\d{2}-\d{2}$/.test(nextExpiryDate)) return;
+    await renewLicenceWithDate(licence.id, nextExpiryDate);
+    setRenewVisible(false);
+  };
+
   const handleRemoveAttachment = async (attachmentId: string) => {
     if (!licence) return;
     await removeLicenceAttachment(licence.id, attachmentId);
@@ -164,6 +182,7 @@ export function LicenceDetailsScreen() {
       : getDefaultChecklist();
   const checklistProgress = getChecklistProgress(checklist);
   const checklistGroups = ['Documents', 'Application Forms', 'Submission'] as const;
+  const renewalHistory = licence.renewalHistory ?? [];
 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]}>
@@ -438,16 +457,69 @@ export function LicenceDetailsScreen() {
             </AppCard>
           </Animated.View>
 
+          {/* Renewal History */}
+          <Animated.View entering={FadeInDown.delay(245).duration(380).springify()}>
+            <SectionHeader
+              title="Renewal History"
+              actionLabel={`${renewalHistory.length} recorded`}
+              onActionPress={handleOpenRenew}
+            />
+            {renewalHistory.length === 0 ? (
+              <AppCard shadow="sm" style={styles.emptyAttachCard}>
+                <SymbolView
+                  name={{ ios: 'clock.arrow.circlepath', android: 'history', web: 'history' } as any}
+                  tintColor={theme.textMuted}
+                  size={20}
+                />
+                <Text style={[styles.emptyAttachText, { color: theme.textSecondary }]}>
+                  No renewals recorded yet. Previous expiry dates are preserved here after each renewal.
+                </Text>
+              </AppCard>
+            ) : (
+              <AppCard shadow="sm" style={styles.historyCard}>
+                {renewalHistory.map((entry, idx) => (
+                  <View
+                    key={entry.id}
+                    style={[
+                      styles.historyRow,
+                      idx > 0 && {
+                        borderTopWidth: 1,
+                        borderTopColor: theme.border,
+                        paddingTop: Spacing.two + 4,
+                      },
+                    ]}>
+                    <View style={[styles.historyIcon, { backgroundColor: Palette.successSoft }]}>
+                      <SymbolView
+                        name={{ ios: 'checkmark.circle.fill', android: 'check_circle', web: 'check_circle' } as any}
+                        tintColor={Palette.success}
+                        size={16}
+                      />
+                    </View>
+                    <View style={styles.historyBody}>
+                      <Text style={[styles.historyDates, { color: theme.text }]}>
+                        {entry.previousExpiryDate} → {entry.newExpiryDate}
+                      </Text>
+                      <Text style={[styles.historyMeta, { color: theme.textSecondary }]}>
+                        Renewed on {entry.renewedAt}
+                      </Text>
+                    </View>
+                    <Badge label={entry.status} tone="success" />
+                  </View>
+                ))}
+              </AppCard>
+            )}
+          </Animated.View>
+
           {/* Actions */}
           <Animated.View
             entering={FadeInDown.delay(260).duration(380).springify()}
             style={styles.actionsWrap}>
             <View style={styles.primaryActions}>
               <ActionButton
-                label="Renew +1 Yr"
+                label="Renew Licence"
                 variant="secondary"
                 icon={{ ios: 'arrow.clockwise', android: 'refresh', web: 'refresh' }}
-                onPress={() => renewLicence(licence.id, 12)}
+                onPress={handleOpenRenew}
                 style={styles.flexBtn}
               />
               <ActionButton
@@ -473,6 +545,45 @@ export function LicenceDetailsScreen() {
           </Animated.View>
         </View>
       </ScrollView>
+
+      {/* Renew with Custom Expiry Date Modal */}
+      <Modal
+        visible={renewVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setRenewVisible(false)}>
+        <Pressable style={styles.modalBackdrop} onPress={() => setRenewVisible(false)}>
+          <Pressable
+            style={[styles.modalCard, { backgroundColor: theme.surface }, Shadows.lg]}
+            onPress={() => undefined}>
+            <Text style={[styles.modalTitle, { color: theme.text }]}>Renew Licence</Text>
+            <Text style={[styles.modalSub, { color: theme.textSecondary }]}>
+              Current expiry:{' '}
+              <Text style={{ fontWeight: '700', color: theme.text }}>{licence.expiryDate}</Text>.
+              This date will be saved to Renewal History.
+            </Text>
+            <DatePickerField
+              label="New Expiry Date"
+              value={nextExpiryDate}
+              onChange={setNextExpiryDate}
+            />
+            <View style={styles.modalActions}>
+              <ActionButton
+                label="Cancel"
+                variant="secondary"
+                onPress={() => setRenewVisible(false)}
+                style={styles.flexBtn}
+              />
+              <ActionButton
+                label="Confirm Renewal"
+                variant="primary"
+                onPress={handleConfirmRenew}
+                style={styles.flexBtn}
+              />
+            </View>
+          </Pressable>
+        </Pressable>
+      </Modal>
 
       {/* Delete Confirmation Modal */}
       <Modal
@@ -739,6 +850,32 @@ const styles = StyleSheet.create({
   },
   taskLabelDone: {
     textDecorationLine: 'line-through',
+  },
+  historyCard: {
+    gap: Spacing.two + 4,
+  },
+  historyRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two + 2,
+  },
+  historyIcon: {
+    width: 34,
+    height: 34,
+    borderRadius: Radii.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  historyBody: {
+    flex: 1,
+    gap: 2,
+  },
+  historyDates: {
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  historyMeta: {
+    fontSize: 12,
   },
   actionsWrap: {
     gap: Spacing.two + 2,

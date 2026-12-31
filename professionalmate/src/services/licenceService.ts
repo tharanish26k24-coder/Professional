@@ -7,6 +7,7 @@ import type {
   LicenceAttachment,
   LicenceRecord,
   LicenceStatus,
+  RenewalHistoryEntry,
 } from '@/types';
 
 const LICENCES_KEY = '@professionalmate_licences';
@@ -373,20 +374,27 @@ export async function removeLicenceAttachment(
   return updated;
 }
 
-export async function renewLicence(id: string, months = 12): Promise<LicenceRecord | null> {
+export async function renewLicenceWithDate(
+  id: string,
+  newExpiryDate: string,
+): Promise<LicenceRecord | null> {
   const existing = await loadLicences();
   const index = existing.findIndex((item) => item.id === id);
   if (index === -1) return null;
 
   const current = existing[index];
-  const baseDate = new Date(`${current.expiryDate}T00:00:00`);
-  const today = new Date();
-  const start = baseDate > today ? baseDate : today;
-  start.setMonth(start.getMonth() + months);
+  const historyEntry: RenewalHistoryEntry = {
+    id: `ren-${Date.now()}`,
+    previousExpiryDate: current.expiryDate,
+    newExpiryDate: newExpiryDate.trim(),
+    renewedAt: new Date().toISOString().split('T')[0],
+    status: 'Completed',
+  };
 
   const updated: LicenceRecord = {
     ...current,
-    expiryDate: start.toISOString().split('T')[0],
+    expiryDate: newExpiryDate.trim(),
+    renewalHistory: [historyEntry, ...(current.renewalHistory ?? [])],
     updatedAt: new Date().toISOString(),
   };
 
@@ -394,11 +402,24 @@ export async function renewLicence(id: string, months = 12): Promise<LicenceReco
   await AsyncStorage.setItem(LICENCES_KEY, JSON.stringify(existing));
   await appendActivity({
     title: `Renewed ${updated.name}`,
-    subtitle: `New expiry: ${updated.expiryDate}`,
+    subtitle: `${historyEntry.previousExpiryDate} → ${historyEntry.newExpiryDate}`,
     type: 'renewed',
   });
   notifyListeners();
   return updated;
+}
+
+export async function renewLicence(id: string, months = 12): Promise<LicenceRecord | null> {
+  const existing = await loadLicences();
+  const current = existing.find((item) => item.id === id);
+  if (!current) return null;
+
+  const baseDate = new Date(`${current.expiryDate}T00:00:00`);
+  const today = new Date();
+  const start = baseDate > today ? baseDate : today;
+  start.setMonth(start.getMonth() + months);
+
+  return renewLicenceWithDate(id, start.toISOString().split('T')[0]);
 }
 
 export async function deleteLicence(id: string): Promise<void> {

@@ -28,6 +28,7 @@ export {
   loadLicences,
   removeLicenceAttachment,
   renewLicence,
+  renewLicenceWithDate,
   subscribeToLicenceChanges,
   toggleChecklistItem,
   updateLicence,
