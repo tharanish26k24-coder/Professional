@@ -16,6 +16,7 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ActionButton, AppCard, Badge, SectionHeader } from '@/components';
+import { getCategoryMeta } from '@/constants/categories';
 import {
   BottomTabInset,
   MaxContentWidth,
@@ -270,30 +271,19 @@ export function HomeScreen() {
                 {summary.upcomingRenewals.map((item) => {
                   const days = getDaysRemaining(item.expiryDate);
                   const isExpired = days < 0;
+                  const cat = getCategoryMeta(item.category);
                   return (
                     <AppCard key={item.id} shadow="sm" style={styles.renewalCard}>
                       <View
                         style={[
                           styles.renewalIcon,
                           {
-                            backgroundColor: isExpired ? '#FEF2F2' : Palette.warningSoft,
+                            backgroundColor: isExpired ? '#FEF2F2' : cat.softBg,
                           },
                         ]}>
                         <SymbolView
-                          name={
-                            (isExpired
-                              ? {
-                                  ios: 'xmark.octagon.fill',
-                                  android: 'error',
-                                  web: 'error',
-                                }
-                              : {
-                                  ios: 'clock.fill',
-                                  android: 'schedule',
-                                  web: 'schedule',
-                                }) as any
-                          }
-                          tintColor={isExpired ? '#DC2626' : Palette.warning}
+                          name={cat.icon as any}
+                          tintColor={isExpired ? '#DC2626' : cat.color}
                           size={20}
                         />
                       </View>
@@ -302,7 +292,7 @@ export function HomeScreen() {
                           {item.name}
                         </Text>
                         <Text style={[styles.renewalMeta, { color: theme.textSecondary }]}>
-                          {item.provider} · {item.expiryDate}
+                          {cat.label} · {item.provider} · {item.expiryDate}
                         </Text>
                         <View style={styles.renewalBadgeRow}>
                           <Badge

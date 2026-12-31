@@ -14,6 +14,7 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppCard, Badge, SectionHeader } from '@/components';
+import { getCategoryMeta } from '@/constants/categories';
 import {
   BottomTabInset,
   MaxContentWidth,
@@ -167,15 +168,19 @@ export function LicencesScreen() {
                 {filtered.map((item) => {
                   const status = getLicenceStatus(item.expiryDate);
                   const days = getDaysRemaining(item.expiryDate);
+                  const cat = getCategoryMeta(item.category);
                   return (
                     <AppCard key={item.id} shadow="sm" style={styles.card}>
                       <View style={styles.cardTop}>
+                        <View style={[styles.catIconBox, { backgroundColor: cat.softBg }]}>
+                          <SymbolView name={cat.icon as any} tintColor={cat.color} size={18} />
+                        </View>
                         <View style={styles.cardTitleWrap}>
                           <Text style={[styles.cardTitle, { color: theme.text }]}>
                             {item.name}
                           </Text>
                           <Text style={[styles.cardMeta, { color: theme.textSecondary }]}>
-                            {item.provider} · {item.licenceNumber}
+                            {cat.label} · {item.provider} · {item.licenceNumber}
                           </Text>
                         </View>
                         <Badge
@@ -283,9 +288,16 @@ const styles = StyleSheet.create({
   },
   cardTop: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
+    alignItems: 'center',
     justifyContent: 'space-between',
-    gap: Spacing.two,
+    gap: Spacing.two + 2,
+  },
+  catIconBox: {
+    width: 38,
+    height: 38,
+    borderRadius: Radii.md,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   cardTitleWrap: {
     flex: 1,

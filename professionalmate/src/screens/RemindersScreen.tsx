@@ -6,6 +6,7 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppCard, Badge, SectionHeader } from '@/components';
+import { getCategoryMeta } from '@/constants/categories';
 import {
   BottomTabInset,
   MaxContentWidth,
@@ -58,27 +59,24 @@ export function RemindersScreen() {
 
   const renderItem = (item: LicenceRecord, isOverdue: boolean) => {
     const days = getDaysRemaining(item.expiryDate);
+    const cat = getCategoryMeta(item.category);
     return (
       <AppCard key={item.id} shadow="sm" style={styles.card}>
         <View
           style={[
             styles.iconBox,
-            { backgroundColor: isOverdue ? '#FEF2F2' : Palette.warningSoft },
+            { backgroundColor: isOverdue ? '#FEF2F2' : cat.softBg },
           ]}>
           <SymbolView
-            name={
-              (isOverdue
-                ? { ios: 'exclamationmark.triangle.fill', android: 'warning', web: 'warning' }
-                : { ios: 'bell.badge.fill', android: 'notifications_active', web: 'notifications_active' }) as any
-            }
-            tintColor={isOverdue ? '#DC2626' : Palette.warning}
+            name={cat.icon as any}
+            tintColor={isOverdue ? '#DC2626' : cat.color}
             size={20}
           />
         </View>
         <View style={styles.body}>
           <Text style={[styles.itemTitle, { color: theme.text }]}>{item.name}</Text>
           <Text style={[styles.itemMeta, { color: theme.textSecondary }]}>
-            {item.provider} · {item.expiryDate}
+            {cat.label} · {item.provider} · {item.expiryDate}
           </Text>
           <Badge
             label={isOverdue ? `Overdue by ${Math.abs(days)}d` : `Due in ${days}d`}

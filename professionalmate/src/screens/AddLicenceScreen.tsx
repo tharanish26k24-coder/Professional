@@ -16,6 +16,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ActionButton, AppCard } from '@/components';
 import { DatePickerField } from '@/components/DatePickerField';
+import { LICENCE_CATEGORIES } from '@/constants/categories';
 import {
   MaxContentWidth,
   Palette,
@@ -25,16 +26,6 @@ import {
 } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { addLicence } from '@/services';
-
-const CATEGORIES = [
-  'Software',
-  'Security',
-  'Infrastructure',
-  'Compliance',
-  'Professional',
-  'Design',
-  'Other',
-] as const;
 
 function todayISO(): string {
   return new Date().toISOString().split('T')[0];
@@ -62,7 +53,7 @@ export function AddLicenceScreen() {
   const [name, setName] = useState('');
   const [licenceNumber, setLicenceNumber] = useState('');
   const [authority, setAuthority] = useState('');
-  const [category, setCategory] = useState<string>('Software');
+  const [category, setCategory] = useState<string>('Professional');
   const [issueDate, setIssueDate] = useState(todayISO());
   const [expiryDate, setExpiryDate] = useState(nextYearISO());
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
@@ -266,13 +257,13 @@ export function AddLicenceScreen() {
                 <View style={styles.field}>
                   <Text style={[styles.label, { color: theme.text }]}>Licence Category</Text>
                   <View style={styles.chipGrid}>
-                    {CATEGORIES.map((cat) => {
-                      const selected = category === cat;
+                    {LICENCE_CATEGORIES.map((cat) => {
+                      const selected = category === cat.id;
                       return (
                         <Pressable
-                          key={cat}
+                          key={cat.id}
                           onPress={() => {
-                            setCategory(cat);
+                            setCategory(cat.id);
                             if (fieldErrors.category) {
                               setFieldErrors((p) => ({ ...p, category: undefined }));
                             }
@@ -280,16 +271,21 @@ export function AddLicenceScreen() {
                           style={[
                             styles.chip,
                             {
-                              backgroundColor: selected ? theme.primary : theme.background,
+                              backgroundColor: selected ? theme.primary : cat.softBg,
                               borderColor: selected ? theme.primary : theme.border,
                             },
                           ]}>
+                          <SymbolView
+                            name={cat.icon as any}
+                            tintColor={selected ? Palette.white : cat.color}
+                            size={14}
+                          />
                           <Text
                             style={[
                               styles.chipText,
-                              { color: selected ? Palette.white : theme.textSecondary },
+                              { color: selected ? Palette.white : theme.text },
                             ]}>
-                            {cat}
+                            {cat.label}
                           </Text>
                         </Pressable>
                       );
@@ -446,6 +442,9 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
   },
   chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: Radii.full,
